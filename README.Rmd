@@ -112,6 +112,26 @@ An MA thesis would also address open methodological questions, such as how the t
 
 Full literature and design details are available on request.
 
+### Topic: Fast and fair simultaneous confidence bands for functional means in `tf` (BA/MA)
+
+Simultaneous confidence bands for a mean function are a basic tool in functional data analysis, and `tf` does not have them yet. Two properties matter most in practice. A band should be *fair*: its false-positive rate should be spread evenly along the domain, not used up in one rough region. And it should stay valid for *rough* curves observed on fine grids, where many classical methods become very conservative.
+[Liebl & Reimherr (2023)](https://doi.org/10.1093/jrsssb/qkad026) obtain fast and fair bands from Kac–Rice crossing formulas (R package [`ffscb`](https://github.com/lidom/ffscb)). Their method assumes a functional central limit theorem and smooth error processes. [Bastian (2026)](https://arxiv.org/abs/2612.14908) drops both assumptions and proposes two grid-based alternatives:
+
+- *discrete crossings*: the critical values for each sub-interval come from a union bound over threshold crossings between neighbouring grid points. Only the correlations between neighbouring grid points are needed: no resampling, no full covariance and no derivatives. This makes it extremely fast and usable for fragmentary curves.
+- a *regional multiplier bootstrap*: it uses the full correlation structure and keeps parametric width even when the curves are rough, for example fractional Brownian motion. Crossing-based bands, both the discrete version and the Kac–Rice version, become steadily more conservative as the grid is refined in this case.
+
+The paper's evidence for these claims is a single simulation study and an unrefereed preprint, so an independent implementation and evaluation is valuable in its own right.
+
+For your thesis, you would:
+
+- summarize the notion of fairness, the two constructions, and how they relate to the Kac–Rice bands of Liebl & Reimherr
+- implement discrete-crossing and multiplier-bootstrap bands (and possibly the width-optimized variant) for `tfd` objects. This includes an interface for user-specified partitions and the corresponding `tidyfun` plotting methods.
+- compare them against competitors such as `ffscb`, the bands of [Degras (2011)](https://doi.org/10.5705/ss.2009.207) and [Cao et al. (2012)](https://doi.org/10.1080/10485252.2011.638071) (cf. [`SCBmeanfd`](https://cran.r-project.org/package=SCBmeanfd)), a nonparametric sup-$t$ bootstrap, Bonferroni-adjusted and pointwise intervals
+- first replicate the paper's simulation study and then extend it. The study should report global and region-wise coverage, mean width and runtime, and vary curve roughness, tail heaviness, sample size, grid size, grid irregularity and the number of sub-intervals.
+- apply the bands to at least one real dataset
+
+A BA thesis would focus on a clean, tested implementation and the replication. An MA thesis would go further. It could handle irregular or fragmentary observation (where the crossing method should shine but needs neighbour correlations estimated from incomplete pairs), pre-smoothed curves on top of the raw grid data, or bands for differences of group means and for coefficient functions from `tf`-based regression.
+
 ### Topic: Implementing and comparing quantile methods for functional data (BA/MA)
 
 The functional data literature contains many possible definitions of "function-valued quantiles", e.g. [(Arribas-Gil & Romo, 2014)](https://arxiv.org/abs/1306.1718), [(Gijbels & Nagy, 2017)](https://projecteuclid.org/journals/statistical-science/volume-32/issue-4/On-a-General-Definition-of-Depth-for-Functional-Data/10.1214/17-STS625.full). We would pick out some of the most relevant/interesting of these, summarize the relevant theory behind them, implement them for use within `tidyfun`, and perform a comparison based on real and/or synthetic data sets.
