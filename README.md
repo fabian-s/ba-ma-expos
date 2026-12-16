@@ -2,7 +2,7 @@ Topics for BA or MA Theses
 ================
 Working Group FDA
 
-Last update: 2026-09-24
+Last update: 2026-12-16
 
 Please contact [Fabian
 Scheipl](mailto:fabian.scheipl@stat.uni-muenchen.de) if you’re
@@ -25,6 +25,7 @@ challenging analyses of more complex data sets with advanced methods.
 |                                            | [Fast covariance estimation via the TReK algorithm](#topic-fast-covariance-estimation-via-the-trek-algorithm-ma)                                                                                                       | MA           |
 |                                            | [Markov-regularized covariance estimation for functional data](#topic-markov-regularized-covariance-estimation-for-functional-data-ma)                                                                                 | MA           |
 |                                            | [Smooth-and-sparse multivariate FPCA via functional SVD](#topic-smooth-and-sparse-multivariate-fpca-via-functional-svd-bama)                                                                                           | BA/MA        |
+|                                            | [Fast and fair simultaneous confidence bands for functional means in `tf`](#topic-fast-and-fair-simultaneous-confidence-bands-for-functional-means-in-tf-bama)                                                         | BA/MA        |
 |                                            | [Implementing and comparing quantile methods for functional data](#topic-implementing-and-comparing-quantile-methods-for-functional-data-bama)                                                                         | BA/MA        |
 |                                            | [Optimal transport-based depths and quantiles for functional data](#topic-optimal-transport-based-depths-and-quantiles-for-functional-data-ma)                                                                         | MA           |
 |                                            | [Robust elastic registration of functional data via low-rank SRSF criteria](#topic-robust-elastic-registration-of-functional-data-via-low-rank-srsf-criteria-ma)                                                       | MA           |
@@ -151,6 +152,65 @@ how the two penalties should be tuned jointly and how to handle
 incompletely observed curves.
 
 Full literature and design details are available on request.
+
+### Topic: Fast and fair simultaneous confidence bands for functional means in `tf` (BA/MA)
+
+Simultaneous confidence bands for a mean function are a basic tool in
+functional data analysis, and `tf` does not have them yet. Two
+properties matter most in practice. A band should be *fair*: its
+false-positive rate should be spread evenly along the domain, not used
+up in one rough region. And it should stay valid for *rough* curves
+observed on fine grids, where many classical methods become very
+conservative. [Liebl & Reimherr
+(2023)](https://doi.org/10.1093/jrsssb/qkad026) obtain fast and fair
+bands from Kac–Rice crossing formulas (R package
+[`ffscb`](https://github.com/lidom/ffscb)). Their method assumes a
+functional central limit theorem and smooth error processes. [Bastian
+(2026)](https://arxiv.org/abs/2612.14908) drops both assumptions and
+proposes two grid-based alternatives:
+
+- *discrete crossings*: the critical values for each sub-interval come
+  from a union bound over threshold crossings between neighbouring grid
+  points. Only the correlations between neighbouring grid points are
+  needed: no resampling, no full covariance and no derivatives. This
+  makes it extremely fast and usable for fragmentary curves.
+- a *regional multiplier bootstrap*: it uses the full correlation
+  structure and keeps parametric width even when the curves are rough,
+  for example fractional Brownian motion. Crossing-based bands, both the
+  discrete version and the Kac–Rice version, become steadily more
+  conservative as the grid is refined in this case.
+
+The paper’s evidence for these claims is a single simulation study and
+an unrefereed preprint, so an independent implementation and evaluation
+is valuable in its own right.
+
+For your thesis, you would:
+
+- summarize the notion of fairness, the two constructions, and how they
+  relate to the Kac–Rice bands of Liebl & Reimherr
+- implement discrete-crossing and multiplier-bootstrap bands (and
+  possibly the width-optimized variant) for `tfd` objects. This includes
+  an interface for user-specified partitions and the corresponding
+  `tidyfun` plotting methods.
+- compare them against competitors such as `ffscb`, the bands of [Degras
+  (2011)](https://doi.org/10.5705/ss.2009.207) and [Cao et
+  al. (2012)](https://doi.org/10.1080/10485252.2011.638071)
+  (cf. [`SCBmeanfd`](https://cran.r-project.org/package=SCBmeanfd)), a
+  nonparametric sup-$t$ bootstrap, Bonferroni-adjusted and pointwise
+  intervals
+- first replicate the paper’s simulation study and then extend it. The
+  study should report global and region-wise coverage, mean width and
+  runtime, and vary curve roughness, tail heaviness, sample size, grid
+  size, grid irregularity and the number of sub-intervals.
+- apply the bands to at least one real dataset
+
+A BA thesis would focus on a clean, tested implementation and the
+replication. An MA thesis would go further. It could handle irregular or
+fragmentary observation (where the crossing method should shine but
+needs neighbour correlations estimated from incomplete pairs),
+pre-smoothed curves on top of the raw grid data, or bands for
+differences of group means and for coefficient functions from `tf`-based
+regression.
 
 ### Topic: Implementing and comparing quantile methods for functional data (BA/MA)
 
@@ -386,9 +446,10 @@ Fast univariate inference (FUI) [(Cui et al.,
 2022)](https://doi.org/10.1080/10618600.2021.1950006) fits pointwise
 mixed models for longitudinal functional responses, smooths the
 coefficient estimates, and constructs analytic or bootstrap confidence
-bands. The current [`fastFMM`](https://cran.r-project.org/package=fastFMM)
-also supports *concurrent* functional covariates: a predictor measured at
-response coordinate $s$ acts on the response at the same $s$ [(Xin et al.,
+bands. The current
+[`fastFMM`](https://cran.r-project.org/package=fastFMM) also supports
+*concurrent* functional covariates: a predictor measured at response
+coordinate $s$ acts on the response at the same $s$ [(Xin et al.,
 2026)](https://elifesciences.org/reviewed-preprints/109428v1). [Verace,
 McMahon & Cui (2026)](https://arxiv.org/abs/2605.00765) developed the
 more general longitudinal function-on-function model with an integral
@@ -407,8 +468,8 @@ uncertainty-aware second-stage smoother**:
   from Gaussian analytic and subject-level bootstrap inference under
   varying numbers of subjects and visits, coefficient shapes,
   within-curve dependence, and response-grid resolution. Analytic
-  covariance must be propagated through the weighted smoother;
-  bootstrap replicates must re-estimate the weights;
+  covariance must be propagated through the weighted smoother; bootstrap
+  replicates must re-estimate the weights;
 - study computation time and memory use, with a matched `refund::pffr`
   comparison on a manageable subset of settings;
 - audit how `fui` uses response-grid coordinates: the [current
@@ -424,8 +485,8 @@ additional modelling or preprocessing and are outside this core scope.
 *Domain selection* also needs a precise target: zero intervals of a
 scalar predictor’s coefficient curve $\beta(s)$ differ from zero regions
 of a function-on-function coefficient surface $\gamma(s,u)$. Both have
-existing methods, including [Wang et al.
-(2023)](https://doi.org/10.1111/biom.13684) and [Bernardi, Canale &
+existing methods, including [Wang et
+al. (2023)](https://doi.org/10.1111/biom.13684) and [Bernardi, Canale &
 Stefanucci (2023)](https://doi.org/10.1080/10618600.2022.2130926); it
 would be a separate, more specialized extension rather than the starting
 point of this thesis.
